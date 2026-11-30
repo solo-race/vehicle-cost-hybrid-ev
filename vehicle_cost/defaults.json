@@ -1,0 +1,37 @@
+{
+  "scenario": {
+    "km_per_year": 20000,
+    "years": 10,
+    "electricity": 0.6
+  },
+  "parameters": {
+    "purchase_h": 175000.0,
+    "purchase_e": 250000.0,
+    "fuel_l_per_100km": 4.5,
+    "energy_kwh_per_100km": 20.0,
+    "gasoline": 8.0,
+    "charging_efficiency": 0.9,
+    "insurance_h": 4500.0,
+    "insurance_e": 6000.0,
+    "annual_tax_h": 420.0,
+    "annual_tax_e": 0.0,
+    "oil_service_cost": 600.0,
+    "oil_service_km": 10000.0,
+    "other_service_cost": 300.0,
+    "other_service_km": 20000.0,
+    "engine_other_per_km": 0.005,
+    "tire_set_h": 2400.0,
+    "tire_set_e": 3600.0,
+    "tire_life_km_h": 60000.0,
+    "tire_life_km_e": 50000.0,
+    "tire_life_years": 6.0,
+    "suspension_h_per_km": 0.01,
+    "suspension_e_per_km": 0.01,
+    "other_common_per_year": 0.0,
+    "charger_extra": 0.0,
+    "repair_extra_h": 0.0,
+    "repair_extra_e": 0.0,
+    "resale_h": 0.0,
+    "resale_e": 0.0
+  }
+}

@@ -1,28 +1,47 @@
 # 混动与纯电长期用车成本
 
-比较非插电混动（HEV）与纯电（BEV）的购车及长期使用成本。v1.0 基准：混动 17.5 万元、4.5 L/100 km、整备质量为纯电的 70%；纯电 25 万元、20 kWh/100 km（车端）、充电效率 90%。人民币计价。
+在本机比较非插电混动（HEV）与纯电（BEV）的购车和长期使用成本，人民币计价。默认值是预算情景，不是车型报价。
 
-- [完整分析报告](vehicle-cost-report.md)：假设、成本拆分、曲线、临界点、敏感性与来源。
-- [成本曲线](vehicle-cost-curves.png)；[机器可读结果](vehicle-cost-data.json)。
-- [变更记录](CHANGELOG.md)；[维护与后续变更说明](AGENTS.md)。
+## 打开交互页面
 
-## 复算
-
-Python 3.9+；数值计算和报告生成使用标准库。绘图使用 NumPy 和 Matplotlib，并建议系统安装 Noto Sans CJK SC（中文字体）。Windows 若缺少时区数据库，安装 `tzdata`。
-
-在仓库根目录运行：
+在仓库根目录运行（Python 3.9+，无需安装依赖）：
 
 ```sh
-python -m pip install -r requirements.txt
-python vehicle_cost_model.py
-python plot_vehicle_costs.py
-python build_vehicle_report.py
+python -m vehicle_cost.server
 ```
 
-三个脚本分别覆盖生成同目录下的 JSON、PNG、Markdown。报告生成时间随运行变化，图像可能因字体和 Matplotlib 版本不同而有像素差异。
+浏览器打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)。服务只监听本机，页面和计算均不需要联网。若端口被占用，可运行 `python -m vehicle_cost.server --port 8001` 并打开相应端口；用 Ctrl+C 停止服务。
 
-## 基准验收
+两种车辆的购车价可分别调整，也可以修改持有年限、年里程、油电价格，以及保险、保养、轮胎、残值等成本参数。页面会比较总成本和费用明细，并绘制成本曲线、列出两车等成本的年里程。恢复默认值可回到初始情景；在网页上的修改不会覆盖默认配置。
 
-10 年、8 元/L 汽油、0.6 元/kWh 结算电价：年均 2 万 km 时两车总支出约为 31.98 万元（HEV）与 35.25 万元（BEV）；相等年里程约 3.26 万 km。1.2 元/kWh 时理论交点约 6.70 万 km/年；1.8 元/kWh 时基准模型无交点。基准不扣残值、不预设大修；超过累计 40 万 km 的结果标记为数学外推。
+电耗默认按车端电量输入（kWh/100 km），结算电价按含服务费的元/kWh 输入。如果输入的是充电账单上的结算电耗，则将充电效率设为 1。累计超过 40 万 km 的结果为数学外推，并非车辆寿命上限。
 
-费用为情景预算，不代表具体车型报价或未来能源价格预测。原始基准和假设见报告。
+## 目录与复算
+
+- [`vehicle_cost/`](vehicle_cost/)：成本模型、[默认情景与参数](vehicle_cost/defaults.json)、本机服务和网页资源。
+- [`scripts/`](scripts/)：从同一模型导出报告。[默认报告](reports/vehicle-cost-report.md)、[JSON](reports/vehicle-cost-data.json) 和 [SVG 曲线](reports/vehicle-cost-curves.svg) 位于 `reports/`。
+- [`reports/v1.0/`](reports/v1.0/)：原始版本快照，[历史报告及来源](reports/v1.0/vehicle-cost-report.md) 原样保留。
+- [维护与验收](AGENTS.md)；[变更记录](CHANGELOG.md)。
+
+运行回归与本机 HTTP 测试：`python -m unittest discover -s tests`。
+
+重新生成默认快照：
+
+```sh
+python -m scripts.export_reports
+```
+
+导出自定义情景时，将覆盖值存入 `my-scenario.json`（未列出的字段沿用默认值）：
+
+```json
+{
+  "scenario": {"km_per_year": 25000, "years": 12},
+  "parameters": {"purchase_h": 180000, "purchase_e": 210000}
+}
+```
+
+```sh
+python -m scripts.export_reports --config my-scenario.json --output my-report
+```
+
+**基准参照：**持有 10 年、年行驶 2 万 km，汽油 8 元/L、结算电价 0.6 元/kWh 时，混动约 31.98 万元，纯电约 35.25 万元，等成本年里程约 3.26 万 km。默认未扣残值、未预设额外大修。

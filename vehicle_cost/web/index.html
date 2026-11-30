@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>HEV / BEV 用车成本计算器</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="page-width header-inner">
+      <span class="brand">HEV / BEV <span>·</span> 用车成本</span>
+      <span class="local-badge">本机运行 · 无需联网</span>
+    </div>
+  </header>
+  <main class="page-width">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">长期持有成本对比</p>
+      <h1 id="page-title">混动与纯电，哪个更省？</h1>
+      <p>输入两台车的实际购车价和你的用车条件，比较总成本、费用构成和两者成本相同的年里程。</p>
+    </section>
+
+    <noscript><p class="notice" role="alert">此计算器需要启用 JavaScript。</p></noscript>
+
+    <div class="workspace">
+      <form id="inputs" class="panel settings" aria-labelledby="settings-title">
+        <div class="section-head">
+          <h2 id="settings-title">情景参数</h2>
+          <button type="button" class="reset" id="reset" disabled>恢复基准</button>
+        </div>
+        <fieldset id="input-fields" disabled>
+          <legend class="sr-only">可调输入</legend>
+          <section class="input-group" aria-labelledby="purchase-title">
+            <h3 id="purchase-title">购车价格</h3>
+            <div class="field-grid" id="purchase-fields"></div>
+          </section>
+          <section class="input-group" aria-labelledby="scenario-title">
+            <h3 id="scenario-title">使用条件</h3>
+            <div class="field-grid" id="scenario-fields"></div>
+          </section>
+          <details class="advanced" id="advanced">
+            <summary>更多成本参数</summary>
+            <div id="advanced-fields"></div>
+          </details>
+          <button type="submit" class="primary">更新对比</button>
+        </fieldset>
+        <p id="feedback" class="feedback" role="status"></p>
+      </form>
+
+      <section class="results" aria-labelledby="results-title">
+        <h2 id="results-title" class="sr-only">对比结果</h2>
+        <div class="totals" aria-live="polite">
+          <article class="panel total hev">
+            <p>混动 <span>HEV</span></p>
+            <strong id="total-hev">—</strong>
+          </article>
+          <article class="panel total bev">
+            <p>纯电 <span>BEV</span></p>
+            <strong id="total-bev">—</strong>
+          </article>
+          <article class="panel total net">
+            <p>成本差</p>
+            <strong id="total-gap">—</strong>
+            <small id="gap-detail">纯电 − 混动</small>
+          </article>
+        </div>
+        <div class="panel chart-panel">
+          <div class="section-head">
+            <div>
+              <h2>总成本随年里程变化</h2>
+              <p id="scenario-summary" class="muted">正在读取基准情景…</p>
+            </div>
+          </div>
+          <ul class="legend" aria-label="图例">
+            <li><i class="swatch hev-swatch" aria-hidden="true"></i>混动 HEV</li>
+            <li><i class="swatch bev-swatch" aria-hidden="true"></i>纯电 BEV</li>
+            <li><i class="swatch equal-swatch" aria-hidden="true"></i>同成本</li>
+            <li><i class="swatch selected-swatch" aria-hidden="true"></i>当前年里程</li>
+            <li><i class="swatch dashed-swatch" aria-hidden="true"></i>外推区间</li>
+          </ul>
+          <svg id="chart" role="img" aria-labelledby="chart-title chart-desc" viewBox="0 0 660 320">
+            <title id="chart-title">混动与纯电总成本曲线</title>
+            <desc id="chart-desc">等待计算结果。</desc>
+            <g id="chart-content"></g>
+          </svg>
+          <p id="break-even" class="break-even">同成本年里程：—</p>
+          <p id="extrapolation" class="footnote"></p>
+        </div>
+        <div class="panel breakdown-panel">
+          <h2>费用明细</h2>
+          <table>
+            <caption class="sr-only">当前情景下的成本明细（元）</caption>
+            <thead><tr><th scope="col">费用项目（元）</th><th scope="col">混动 HEV</th><th scope="col">纯电 BEV</th></tr></thead>
+            <tbody id="breakdown"><tr><td colspan="3">—</td></tr></tbody>
+            <tfoot><tr><th scope="row">总计</th><td id="sum-hev">—</td><td id="sum-bev">—</td></tr></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+    <footer>本工具用于可复算的情景比较，不是车型报价。未填写的大修费用或残值不代表它们实际为零。</footer>
+  </main>
+</body>
+</html>

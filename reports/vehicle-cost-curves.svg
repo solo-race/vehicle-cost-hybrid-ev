@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" role="img" aria-labelledby="title">
+<title id="title">混动与纯电：总成本（元）与年里程（km）</title>
+<rect width="860" height="380" fill="#fff"/>
+<g font-family="sans-serif" font-size="12" fill="#263443">
+<text x="20" y="28">总成本（元）</text>
+<text x="824" y="366" text-anchor="end">年里程（km）</text>
+<text x="360" y="28" fill="#92400e">混动 HEV</text>
+<text x="460" y="28" fill="#075985">纯电 BEV</text>
+<rect x="463.00" y="48" width="361.00" height="272" fill="#fef3c7"/>
+<text x="824" y="28" text-anchor="end">浅黄色区域：外推</text>
+<path d="M102 320.00H824" stroke="#d1d5db"/>
+<text x="93" y="324.00" text-anchor="end">212,060</text>
+<text x="102.00" y="342" text-anchor="middle">0</text>
+<path d="M102 252.00H824" stroke="#d1d5db"/>
+<text x="93" y="256.00" text-anchor="end">318,180</text>
+<text x="282.50" y="342" text-anchor="middle">20,000</text>
+<path d="M102 184.00H824" stroke="#d1d5db"/>
+<text x="93" y="188.00" text-anchor="end">424,300</text>
+<text x="463.00" y="342" text-anchor="middle">40,000</text>
+<path d="M102 116.00H824" stroke="#d1d5db"/>
+<text x="93" y="120.00" text-anchor="end">530,420</text>
+<text x="643.50" y="342" text-anchor="middle">60,000</text>
+<path d="M102 48.00H824" stroke="#d1d5db"/>
+<text x="93" y="52.00" text-anchor="end">636,540</text>
+<text x="824.00" y="342" text-anchor="middle">80,000</text>
+<path d="M282.50 48V320" stroke="#64748b" stroke-dasharray="4 4"/>
+<polyline points="102.00,305.43 177.21,285.40 192.25,281.40 282.50,250.96 396.04,211.46 463.00,188.17 824.00,62.57" fill="none" stroke="#92400e" stroke-width="3"/>
+<circle cx="282.50" cy="250.96" r="4" fill="#92400e"/>
+<polyline points="102.00,253.78 177.21,246.13 192.25,243.83 282.50,230.03 396.04,211.46 463.00,200.51 824.00,141.47" fill="none" stroke="#075985" stroke-width="3"/>
+<circle cx="282.50" cy="230.03" r="4" fill="#075985"/>
+</g></svg>

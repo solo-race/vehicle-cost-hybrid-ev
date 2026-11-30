@@ -1,0 +1,159 @@
+{
+  "scenario": {
+    "km_per_year": 20000,
+    "years": 10,
+    "electricity": 0.6
+  },
+  "cumulative_km": 200000,
+  "extrapolation_km": 400000,
+  "totals": {
+    "hev": 319800.0,
+    "bev": 352466.6666666667
+  },
+  "difference": 32666.66666666667,
+  "breakdown": [
+    {
+      "item": "购车",
+      "hev": 175000.0,
+      "bev": 250000.0
+    },
+    {
+      "item": "能源",
+      "hev": 72000.0,
+      "bev": 26666.666666666668
+    },
+    {
+      "item": "保险",
+      "hev": 45000.0,
+      "bev": 60000.0
+    },
+    {
+      "item": "车船税",
+      "hev": 4200.0,
+      "bev": 0.0
+    },
+    {
+      "item": "机油机滤",
+      "hev": 12000.0,
+      "bev": 0.0
+    },
+    {
+      "item": "其他常规保养",
+      "hev": 3000.0,
+      "bev": 3000.0
+    },
+    {
+      "item": "发动机低频保养",
+      "hev": 1000.0,
+      "bev": 0.0
+    },
+    {
+      "item": "轮胎更换摊销",
+      "hev": 5600.0,
+      "bev": 10800.0
+    },
+    {
+      "item": "悬挂维修准备金",
+      "hev": 2000.0,
+      "bev": 2000.0
+    },
+    {
+      "item": "其他共同年费",
+      "hev": 0.0,
+      "bev": 0.0
+    },
+    {
+      "item": "新增充电设施",
+      "hev": 0.0,
+      "bev": 0.0
+    },
+    {
+      "item": "额外大修",
+      "hev": 0.0,
+      "bev": 0.0
+    },
+    {
+      "item": "减去残值",
+      "hev": -0.0,
+      "bev": -0.0
+    }
+  ],
+  "break_even": [
+    {
+      "start": 32580.23106546855,
+      "end": 32580.23106546855
+    }
+  ],
+  "search_limit": 2000000,
+  "chart": {
+    "limit": 80000,
+    "extrapolation_start": 40000.0,
+    "points": [
+      {
+        "km": 0.0,
+        "hev": 234800.0,
+        "bev": 315400.0
+      },
+      {
+        "km": 8333.333333333332,
+        "hev": 266050.0,
+        "bev": 327344.44444444444
+      },
+      {
+        "km": 10000.0,
+        "hev": 272300.0,
+        "bev": 330933.3333333333
+      },
+      {
+        "km": 20000.0,
+        "hev": 319800.0,
+        "bev": 352466.6666666667
+      },
+      {
+        "km": 32580.23106546855,
+        "hev": 381443.1322207959,
+        "bev": 381443.1322207959
+      },
+      {
+        "km": 40000.0,
+        "hev": 417800.0,
+        "bev": 398533.3333333333
+      },
+      {
+        "km": 80000,
+        "hev": 613800.0,
+        "bev": 490666.6666666667
+      }
+    ]
+  },
+  "parameters": {
+    "purchase_h": 175000.0,
+    "purchase_e": 250000.0,
+    "fuel_l_per_100km": 4.5,
+    "energy_kwh_per_100km": 20.0,
+    "gasoline": 8.0,
+    "charging_efficiency": 0.9,
+    "insurance_h": 4500.0,
+    "insurance_e": 6000.0,
+    "annual_tax_h": 420.0,
+    "annual_tax_e": 0.0,
+    "oil_service_cost": 600.0,
+    "oil_service_km": 10000.0,
+    "other_service_cost": 300.0,
+    "other_service_km": 20000.0,
+    "engine_other_per_km": 0.005,
+    "tire_set_h": 2400.0,
+    "tire_set_e": 3600.0,
+    "tire_life_km_h": 60000.0,
+    "tire_life_km_e": 50000.0,
+    "tire_life_years": 6.0,
+    "suspension_h_per_km": 0.01,
+    "suspension_e_per_km": 0.01,
+    "other_common_per_year": 0.0,
+    "charger_extra": 0.0,
+    "repair_extra_h": 0.0,
+    "repair_extra_e": 0.0,
+    "resale_h": 0.0,
+    "resale_e": 0.0
+  }
+}
