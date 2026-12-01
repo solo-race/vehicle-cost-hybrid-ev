@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HEV / BEV · 10 年用车成本敏感性分析</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17293a;
+      --muted: #4f6170;
+      --surface: #fff;
+      --canvas: #f4f5f0;
+      --line: #dce4e4;
+      --accent: #175567;
+      --accent-bg: #ecf5f5;
+      --hev: #f4c991;
+      --hev-edge: #825014;
+      --bev: #a7d3e8;
+      --bev-edge: #205c7c;
+      --tie: #384a5a;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      background: var(--canvas);
+      line-height: 1.55;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1296px; margin: auto; padding: 24px clamp(14px, 3vw, 40px) 36px; }
+    h1, h2, h3, p, figure, dl, dd { margin: 0; }
+    h2 { font-size: clamp(1.21rem, 2.1vw, 1.48rem); line-height: 1.32; }
+    h3 { font-size: 1rem; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--accent); text-underline-offset: .19em; }
+    :focus-visible { outline: 2px solid #1566a4; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .masthead, .card-heading, .footer { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .masthead { border-bottom: 1px solid #d6dfdf; padding-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 760; }
+    .brand-mark {
+      display: inline-block; width: 22px; height: 22px; border-radius: 6px;
+      background: linear-gradient(135deg, var(--bev-edge) 47%, var(--canvas) 47% 53%, #b27a31 53%);
+    }
+    .badge {
+      display: inline-block; padding: 4px 9px; border-radius: 6px; background: var(--accent-bg);
+      color: var(--accent); font-size: .8rem; font-weight: 720; white-space: nowrap;
+    }
+    .hero { padding: clamp(23px, 4vw, 40px) 0 25px; }
+    .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 780; letter-spacing: .085em; margin-bottom: 5px; }
+    h1 { font-size: clamp(1.95rem, 4.3vw, 3.15rem); line-height: 1.13; text-wrap: balance; }
+    .hero p:last-child { color: var(--muted); margin-top: 13px; max-width: 69ch; }
+    .workspace, .supporting { display: grid; gap: 16px; align-items: start; }
+    .workspace { grid-template-columns: minmax(0, 1fr) minmax(320px, .47fr); }
+    .supporting { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+    .supporting > .card { height: 100%; }
+    .card {
+      background: var(--surface); min-width: 0; border: 1px solid var(--line); border-radius: 14px;
+      box-shadow: 0 8px 24px #17293a08; padding: clamp(14px, 2.2vw, 23px);
+    }
+    .muted, .note { color: var(--muted); }
+    .note { font-size: .86rem; }
+    .card-heading + .note { margin-top: 9px; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 5px 16px; margin: 15px 0 5px; padding: 0;
+      list-style: none; color: var(--muted); font-size: .85rem;
+    }
+    .legend li { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { display: inline-block; width: 15px; height: 11px; border-radius: 2px; }
+    .swatch.hev { border: 1px solid var(--hev-edge); background: var(--hev); }
+    .swatch.bev { border: 1px solid var(--bev-edge); background: var(--bev); }
+    .swatch.equal { height: 0; border-bottom: 2px solid var(--tie); }
+    .swatch.extra { border: 1px solid #748390; background: repeating-linear-gradient(135deg, #748390 0 1px, #f4f6f6 1px 5px); }
+    #advantage-map { width: 100%; height: auto; display: block; user-select: none; }
+    #advantage-map text { font: 12px system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: var(--muted); }
+    #advantage-map .axis-title { fill: var(--ink); font-weight: 650; }
+    #map-plot { cursor: crosshair; }
+    .zone.hev { fill: var(--hev); }
+    .zone.bev { fill: var(--bev); }
+    .zone.equal { fill: #d7dfe2; }
+    .map-tie { fill: none; stroke: var(--tie); stroke-width: 2; }
+    .map-tie-point { fill: var(--tie); }
+    .map-grid { stroke: #fff; stroke-opacity: .53; }
+    .map-frame { fill: none; stroke: #566772; }
+    .map-extrap-line { stroke: #44515c; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .pointer-line { stroke: #17293a; stroke-width: 1; stroke-dasharray: 3 3; opacity: .65; }
+    .pointer-dot { fill: var(--ink); stroke: #fff; stroke-width: 2.5; }
+    figcaption { margin-bottom: 13px; }
+    .form-grid, .probe-controls { display: grid; gap: 10px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .probe-controls { align-items: end; max-width: 520px; }
+    .field { display: grid; min-width: 0; gap: 4px; }
+    .field label { font-size: .87rem; font-weight: 675; }
+    .field .unit { color: var(--muted); font-size: .78rem; font-weight: 450; white-space: nowrap; }
+    .field input, .field select {
+      width: 100%; min-width: 0; height: 37px; border: 1px solid #bac9ce; border-radius: 6px;
+      background: #fcfdfd; padding: 4px 8px;
+    }
+    .field input[aria-invalid="true"], .field input:focus[aria-invalid="true"] { border-color: #a02d22; }
+    .field select:hover, .field input:hover { border-color: #648893; }
+    .field select { background-color: #f0f7f8; }
+    .field input { font-size: .94rem; }
+    #reset {
+      min-height: 34px; padding: 4px 9px; flex: none; background: #fff; border: 1px solid #bac9ce;
+      color: var(--accent); border-radius: 6px; font-size: .8rem; font-weight: 690; cursor: pointer;
+    }
+    #reset:hover { background: var(--accent-bg); }
+    #scenario-form { margin-top: 12px; }
+    fieldset { min-width: 0; padding: 0; border: 0; margin: 13px 0 0; }
+    legend { padding: 0; margin-bottom: 6px; font-size: .91rem; font-weight: 760; }
+    .wide { grid-column: 1 / -1; }
+    .form-note { margin-top: 7px; }
+    #input-error { color: #8d2921; font-size: .87rem; margin-top: 10px; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+      margin: 14px 0 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+      background: var(--line);
+    }
+    .metrics > div { padding: 8px 10px; background: #f8faf9; min-width: 0; }
+    .metrics > div[data-winner="hev"] { background: #fbedd9; }
+    .metrics > div[data-winner="bev"] { background: #e5f2f8; }
+    .metrics dt { color: var(--muted); font-size: .8rem; }
+    .metrics dd { font-size: clamp(.95rem, 1.8vw, 1.27rem); font-weight: 750; overflow-wrap: anywhere; }
+    #probe-extrapolation { color: #694919; font-weight: 680; margin-top: 5px; }
+    .results { margin-top: 13px; display: grid; gap: 9px; }
+    .result { border-left: 3px solid #c4d2d4; padding-left: 9px; }
+    .result.flip { border-color: var(--bev-edge); }
+    .result p { font-size: .9rem; }
+    .result .note { margin-top: 3px; font-size: .83rem; }
+    #probe-winner { font-weight: 700; }
+    table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+    th { font-weight: 720; }
+    tr:last-child td { border-bottom: 0; }
+    .example-list { margin: 10px 0; padding-left: 1.35em; }
+    .example-list li + li { margin-top: 5px; }
+    .support-main { margin-top: 10px; }
+    .finding { padding: 9px 11px; background: var(--accent-bg); border-radius: 7px; }
+    .assumption-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+    .assumption-grid dt { color: var(--muted); font-size: .85rem; }
+    .assumption-grid dd { font-size: .93rem; }
+    .rank-list { padding-left: 1.55em; margin: 0; }
+    .rank-list li { padding: 5px 0; }
+    .rank-list li::marker { font-weight: 700; color: var(--accent); }
+    .rank-label { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; font-size: .9rem; }
+    .rank-list li:nth-child(-n+2) .rank-label { font-weight: 750; }
+    .rank-bar { display: block; margin-top: 3px; height: 5px; border-radius: 2px; background: #e8eff1; }
+    .rank-bar > span { display: block; height: 100%; border-radius: 2px; background: #688d97; }
+    .rank-list li:nth-child(-n+2) .rank-bar > span { background: var(--accent); }
+    .footer { margin-top: 18px; border-top: 1px solid #d6dfdf; padding-top: 12px; color: var(--muted); font-size: .83rem; }
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .controls { grid-row: 2; }
+      .supporting { align-items: stretch; }
+    }
+    @media (max-width: 620px) {
+      .supporting { grid-template-columns: minmax(0, 1fr); }
+      .masthead { gap: 5px; font-size: .89rem; }
+      .badge { font-size: .73rem; padding: 3px 6px; }
+      .footer { display: grid; gap: 5px; }
+    }
+    @media (max-width: 385px) {
+      .metrics > div { padding: 7px 5px; }
+      .assumption-grid { grid-template-columns: minmax(0, 1fr); }
+      .legend { column-gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="masthead">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"></span>HEV / BEV 成本比较</span>
+        <span class="badge">离线工具 · 情景假设</span>
+      </div>
+      <div class="hero">
+        <p class="eyebrow">10 年总成本 · 敏感性分析</p>
+        <h1>一年跑不到 4 万公里，<wbr>混动还是纯电更省？</h1>
+        <p>家充占比、购车价差、油价、残值和实际能耗也会改变答案。<a href="#scenario-title">编辑情景参数</a>，看优势区域如何移动。</p>
+      </div>
+    </header>
+    <noscript><p class="card">请启用本地 JavaScript 后再使用交互图表；本页不需要联网。</p></noscript>
+    <div class="workspace">
+      <section class="card" aria-labelledby="chart-title">
+        <div class="card-heading">
+          <div><p class="eyebrow">01 / 优势分区</p><h2 id="chart-title">年里程 × 家充占比</h2></div>
+          <span class="badge">10 年合计</span>
+        </div>
+        <ul class="legend" aria-label="图例">
+          <li><span class="swatch hev" aria-hidden="true"></span>HEV 混动更省</li>
+          <li><span class="swatch bev" aria-hidden="true"></span>BEV 纯电更省</li>
+          <li><span class="swatch equal" aria-hidden="true"></span>等成本</li>
+          <li><span class="swatch extra" aria-hidden="true"></span>外推</li>
+        </ul>
+        <figure>
+          <svg id="advantage-map" viewBox="0 0 720 403" role="img" aria-labelledby="map-title map-description">
+            <title id="map-title">混动、纯电的十年总成本优势分区</title>
+            <desc id="map-description">横轴为年里程，纵轴为家充占比。点击图中区域或用下方输入框选点。</desc>
+            <defs>
+              <pattern id="hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="7" stroke="#233b4c" stroke-opacity=".27" stroke-width="1.5"></line>
+              </pattern>
+              <clipPath id="plot-clip"><rect id="map-clip"></rect></clipPath>
+            </defs>
+            <g clip-path="url(#plot-clip)">
+              <g id="map-zones"></g>
+              <g id="map-grid"></g>
+              <rect id="map-hatch" fill="url(#hatch)"></rect>
+              <g id="map-ties"></g>
+              <line id="map-extrap" class="map-extrap-line"></line>
+            </g>
+            <g id="map-axes"></g>
+            <g id="map-pointer" aria-hidden="true"></g>
+            <rect id="map-plot" fill="transparent"></rect>
+          </svg>
+          <figcaption id="plot-help" class="note">点击图中选点，或直接输入年里程和家充占比。斜线是累计 40 万公里以后的外推，不是车辆寿命上限。</figcaption>
+        </figure>
+        <div class="probe-controls">
+          <div class="field">
+            <label for="mileage">查看年里程 <span class="unit">公里/年</span></label>
+            <input id="mileage" type="number" min="0" step="any" inputmode="decimal" aria-describedby="plot-help" required>
+          </div>
+          <div class="field">
+            <label for="home-share">查看家充占比 <span class="unit">%</span></label>
+            <input id="home-share" type="number" min="0" max="100" step="any" inputmode="decimal" aria-describedby="plot-help" required>
+          </div>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <dl class="metrics" aria-label="所选点的十年总成本（元）">
+            <div><dt>HEV · 元</dt><dd id="probe-hev">—</dd></div>
+            <div><dt>BEV · 元</dt><dd id="probe-bev">—</dd></div>
+            <div id="delta-card"><dt>BEV − HEV · 元</dt><dd id="probe-delta">—</dd></div>
+          </dl>
+          <p class="note"><span id="probe-winner"></span> <span id="probe-tariff"></span></p>
+          <p class="note" id="probe-extrapolation" hidden>这个点的 10 年累计里程超过 40 万公里，结果是外推。</p>
+        </div>
+        <div class="results" aria-live="polite">
+          <div class="result"><h3>选定家充占比下的等成本年里程</h3><p id="tie-results"></p></div>
+          <div class="result flip"><h3>不到 4 万公里，结论会翻转吗？</h3><p id="flip-results"></p><p class="note" id="share-condition"></p></div>
+        </div>
+      </section>
+      <section class="card controls" aria-labelledby="scenario-title">
+        <div class="card-heading">
+          <div><p class="eyebrow">02 / 参数编辑</p><h2 id="scenario-title">切换或自定义情景</h2></div>
+          <button type="button" id="reset">重置</button>
+        </div>
+        <p class="note">预设只改变对应字段。输入后自动重算；参数不写回原基准。</p>
+        <form id="scenario-form" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="gasoline-preset">油价情景</label><select id="gasoline-preset"></select></div>
+            <div class="field"><label for="gasoline">油价 <span class="unit">元/L</span></label><input id="gasoline" type="number" min="0" step="any" inputmode="decimal" required></div>
+            <div class="field wide"><label for="resale-preset">第 10 年残值情景</label><select id="resale-preset"></select></div>
+          </div>
+          <fieldset>
+            <legend>购车与残值</legend>
+            <div class="form-grid">
+              <div class="field wide"><label for="purchase-gap">购车价差（BEV − HEV） <span class="unit">元</span></label><input id="purchase-gap" type="number" step="any" required></div>
+              <div class="field"><label for="resale-h">HEV 残值 <span class="unit">元</span></label><input id="resale-h" type="number" min="0" step="any" inputmode="decimal" required></div>
+              <div class="field"><label for="resale-e">BEV 残值 <span class="unit">元</span></label><input id="resale-e" type="number" min="0" step="any" inputmode="decimal" required></div>
+            </div>
+            <p class="note form-note" id="purchase-note"></p>
+          </fieldset>
+          <fieldset>
+            <legend>实际油耗和电耗</legend>
+            <div class="form-grid">
+              <div class="field"><label for="fuel">HEV 油耗 <span class="unit">L/100 km</span></label><input id="fuel" type="number" min="0" step="any" inputmode="decimal" required></div>
+              <div class="field"><label for="energy">BEV 车端电耗 <span class="unit">kWh/100 km</span></label><input id="energy" type="number" min="0" step="any" inputmode="decimal" required></div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>充电结算</legend>
+            <div class="form-grid">
+              <div class="field"><label for="home-price">家充 <span class="unit">元/kWh</span></label><input id="home-price" type="number" min="0" step="any" inputmode="decimal" required></div>
+              <div class="field"><label for="public-price">公共充电 <span class="unit">元/kWh</span></label><input id="public-price" type="number" min="0" step="any" inputmode="decimal" required></div>
+              <div class="field wide"><label for="efficiency">充电效率 <span class="unit">大于 0、至多 1</span></label><input id="efficiency" type="number" min="0" max="1" step="any" inputmode="decimal" required></div>
+            </div>
+            <p class="note form-note">家充占比按结算电量计算，两种电价都含服务费。若填的是结算电耗，效率请设为 1，避免重复计入损耗。</p>
+          </fieldset>
+        </form>
+        <p id="input-error" role="status" hidden></p>
+      </section>
+    </div>
+    <div class="supporting">
+      <section class="card" aria-labelledby="finding-title">
+        <div><p class="eyebrow">03 / 翻转示例</p><h2 id="finding-title">4 万公里不是固定门槛</h2></div>
+        <p class="note support-main">下列例子固定其他基准参数，只改变标明的输入；初始查看点不改变原始基准。</p>
+        <ul class="example-list" id="flip-examples"></ul>
+        <p class="finding" id="top-drivers"></p>
+      </section>
+      <section class="card" aria-labelledby="baseline-title">
+        <div><p class="eyebrow">04 / 基准复算</p><h2 id="baseline-title">与原始情景对照</h2></div>
+        <p class="note support-main" id="baseline-note"></p>
+        <table aria-label="原基准总成本与等成本年里程">
+          <thead><tr><th scope="col">结算电价<br>元/kWh</th><th scope="col">HEV<br>元</th><th scope="col">BEV<br>元</th><th scope="col">等成本<br>公里/年</th></tr></thead>
+          <tbody id="baseline-rows"></tbody>
+        </table>
+      </section>
+      <section class="card" aria-labelledby="scan-title">
+        <div><p class="eyebrow">05 / 扫描范围</p><h2 id="scan-title">合成情景，不是市场实测</h2></div>
+        <p class="support-main" id="scan-summary"></p>
+        <dl class="assumption-grid support-main" id="scan-levels"></dl>
+        <p class="note support-main" id="scan-context"></p>
+      </section>
+      <section class="card" aria-labelledby="rank-title">
+        <div><p class="eyebrow">06 / 敏感性排序</p><h2 id="rank-title">哪个参数最能改变差额？</h2></div>
+        <p class="note support-main" id="rank-method"></p>
+        <ol class="rank-list support-main" id="rank-results"></ol>
+      </section>
+    </div>
+    <footer class="footer">
+      <p>沿用 v1.0 成本项目及其他默认值；未给定的额外大修不代表不会发生。<br>复现：<code>python -m scripts.export_sensitivity</code></p>
+      <a href="vehicle-cost-sensitivity-data.json" download>下载联合情景 JSON</a>
+    </footer>
+  </main>
+  <script type="application/json" id="sensitivity-data">{"years":10,"mileage_limit":80000,"flip_limit":40000,"extrapolation_km":400000,"baseline":{"km_per_year":20000,"gasoline":8.0,"cases":[{"electricity":0.6,"hev":319800.0,"bev":352466.6666666667,"equal":[{"start":32580.23106546855,"end":32580.23106546855}]},{"electricity":1.2,"hev":319800.0,"bev":379133.3333333333,"equal":[{"start":66965.69920844326,"end":66965.69920844326}]},{"electricity":1.8,"hev":319800.0,"bev":405800.0,"equal":[]}]},"initial":{"km":35000,"share":1,"gasoline":8.0,"purchase_gap":75000.0,"resale_h":0.0,"resale_e":0.0,"fuel":4.5,"energy":20.0,"efficiency":0.9,"home_price":0.6,"public_price":1.8},"assumptions":{"gasoline":[6.5,8,9.5],"share":[0,0.25,0.5,0.75,1],"purchase_gap":[25000,50000,75000,100000],"resale":[{"label":"不计残值（基准）","resale_h":0,"resale_e":0},{"label":"HEV 残值高 2.5 万","resale_h":45000,"resale_e":20000},{"label":"BEV 残值高 2.5 万","resale_h":20000,"resale_e":45000}],"fuel":[4,4.5,5.5],"energy":[16,20,24]},"basis":{"search_limit":2000000,"purchase_h":175000.0,"knots":[{"km":0.0,"base":[59800.0,65400.0],"fuel":0.0,"energy":0.0},{"km":8333.333333333332,"base":[61050.0,66233.33333333333],"fuel":833.3333333333331,"energy":833.3333333333331},{"km":10000.0,"base":[61300.0,67600.0],"fuel":1000.0,"energy":1000.0},{"km":20000.0,"base":[72800.0,75800.0],"fuel":2000.0,"energy":2000.0},{"km":2000000,"base":[2646800.0,1996400.0],"fuel":200000.0,"energy":200000.0}]},"joint":{"case_count":1620,"bev_below_40k_count":653,"benchmark_mileage":35000,"ranking":[{"key":"share","swing":93333.33333333333},{"key":"purchase_gap","swing":75000.0},{"key":"resale","swing":50000.0},{"key":"gasoline","swing":49000.0},{"key":"fuel","swing":42000.0},{"key":"energy","swing":37333.333333333336}]}}</script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const data = JSON.parse($('sensitivity-data').textContent);
+    const { basis, initial, assumptions, joint, mileage_limit: mapLimit, flip_limit: flipLimit } = data;
+    const mix = (a, b, t) => a * (1 - t) + b * t;
+    const tidy = value => Math.abs(value) <= 1e-8 ? 0 : value;
+    const winner = delta => delta < 0 ? 'bev' : delta > 0 ? 'hev' : 'equal';
+    const clamp = (value, max) => Math.max(0, Math.min(value, max));
+    const blendedPrice = s => mix(s.public_price, s.home_price, s.share);
+
+    // All other costs and the unit energy terms come from the Python model.
+    // At each knot the two endpoint tariffs give the exact affine profile in share.
+    function makeProfile(s) {
+      const fuelPrice = s.gasoline * s.fuel;
+      const billedEnergy = s.energy / s.efficiency;
+      const hevFixed = basis.purchase_h - s.resale_h;
+      const bevFixed = basis.purchase_h + s.purchase_gap - s.resale_e;
+      const fixedGap = s.purchase_gap + s.resale_h - s.resale_e;
+      return basis.knots.map(({ km, base, fuel, energy }) => {
+        const hevRunning = base[0] + fuel * fuelPrice;
+        const bevPublic = base[1] + energy * billedEnergy * s.public_price;
+        const bevHome = base[1] + energy * billedEnergy * s.home_price;
+        return {
+          km, hev: hevFixed + hevRunning, public: bevFixed + bevPublic, home: bevFixed + bevHome,
+          dPublic: fixedGap + bevPublic - hevRunning, dHome: fixedGap + bevHome - hevRunning
+        };
+      });
+    }
+
+    function pointAt(profile, km) {
+      const i = profile.findIndex(node => node.km >= km);
+      const b = profile[i];
+      if (b.km === km || i === 0) return b;
+      const a = profile[i - 1];
+      const t = (km - a.km) / (b.km - a.km);
+      return {
+        km, hev: mix(a.hev, b.hev, t), public: mix(a.public, b.public, t), home: mix(a.home, b.home, t),
+        dPublic: mix(a.dPublic, b.dPublic, t), dHome: mix(a.dHome, b.dHome, t)
+      };
+    }
+
+    const deltaAt = (point, share) => tidy(mix(point.dPublic, point.dHome, share));
+
+    function equalSegments(profile, share) {
+      const matches = [];
+      for (let i = 1; i < profile.length; i++) {
+        const a = profile[i - 1];
+        const b = profile[i];
+        const fa = deltaAt(a, share);
+        const fb = deltaAt(b, share);
+        let start, end;
+        if (fa === 0 && fb === 0) [start, end] = [a.km, b.km];
+        else if (fa === 0) start = end = a.km;
+        else if (fb === 0) start = end = b.km;
+        else if ((fa < 0) !== (fb < 0)) start = end = a.km + (b.km - a.km) * (fa / (fa - fb));
+        else continue;
+        const last = matches[matches.length - 1];
+        if (last && last.end === start) last.end = end;
+        else matches.push({ start, end });
+      }
+      return matches;
+    }
+
+    function bevBelowLimit(profile, share, equal) {
+      const endpoints = equal.flatMap(({ start, end }) => [start, end]);
+      const cuts = [...new Set([0, flipLimit, ...endpoints.filter(km => km < flipLimit)])].sort((a, b) => a - b);
+      return cuts.slice(1).flatMap((end, i) => {
+        const start = cuts[i];
+        if (deltaAt(pointAt(profile, (start + end) / 2), share) >= 0) return [];
+        return [{ start, end, includesZero: start === 0 && deltaAt(profile[0], share) < 0 }];
+      });
+    }
+
+    function shareAdvantage(point) {
+      const dPublic = deltaAt(point, 0);
+      const dHome = deltaAt(point, 1);
+      if (dPublic === 0 && dHome === 0) return { kind: 'equal' };
+      if (dPublic >= 0 && dHome >= 0) return { kind: 'none' };
+      if (dPublic < 0 && dHome < 0) return { kind: 'all' };
+      return { kind: dHome < 0 ? 'over' : 'under', share: dPublic / (dPublic - dHome) };
+    }
+
+    const map = $('advantage-map');
+    const svgNS = 'http://www.w3.org/2000/svg';
+    let frame;
+
+    function setAttributes(node, attrs) {
+      for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+      return node;
+    }
+
+    function svg(tag, attrs, label) {
+      const node = setAttributes(document.createElementNS(svgNS, tag), attrs);
+      if (label !== undefined) node.textContent = label;
+      return node;
+    }
+
+    const mapX = km => frame.left + (frame.right - frame.left) * km / mapLimit;
+    const mapY = share => mix(frame.bottom, frame.top, share);
+    const line = (x1, y1, x2, y2, style) => svg('line', { x1, y1, x2, y2, class: style });
+
+    function layoutMap() {
+      // Re-fit the viewBox so labels stay legible on small screens.
+      const width = Math.max(250, Math.round(map.clientWidth || 720));
+      if (frame && frame.width === width) return false;
+      const compact = width < 470;
+      const height = Math.max(275, Math.round(width * .55));
+      frame = { width, top: 22, bottom: height - 49, left: 47, right: width - 17 };
+      map.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      const { top, bottom, left, right } = frame;
+      const rect = { x: left, y: top, width: right - left, height: bottom - top };
+      setAttributes($('map-clip'), rect);
+      setAttributes($('map-plot'), rect);
+      const extraX = mapX(data.extrapolation_km / data.years);
+      setAttributes($('map-hatch'), { ...rect, x: extraX, width: right - extraX });
+      setAttributes($('map-extrap'), { x1: extraX, x2: extraX, y1: top, y2: bottom });
+
+      const grid = [];
+      const axes = [svg('rect', { ...rect, class: 'map-frame' })];
+      const steps = compact ? 4 : 8;
+      for (let i = 0; i <= steps; i++) {
+        const km = mapLimit * i / steps;
+        const x = mapX(km);
+        grid.push(line(x, top, x, bottom, 'map-grid'));
+        axes.push(svg('text', { x, y: bottom + 17, 'text-anchor': 'middle' }, km ? `${km / 10000}万` : '0'));
+      }
+      for (let i = 0; i <= 4; i++) {
+        const y = mapY(i / 4);
+        grid.push(line(left, y, right, y, 'map-grid'));
+        axes.push(svg('text', { x: left - 6, y: y + 4, 'text-anchor': 'end' }, `${i * 25}%`));
+      }
+      axes.push(svg('text', { x: left, y: 14, class: 'axis-title' }, '家充占比'));
+      axes.push(svg('text', { x: (left + right) / 2, y: height - 9, 'text-anchor': 'middle', class: 'axis-title' }, '年里程（公里/年）'));
+      $('map-grid').replaceChildren(...grid);
+      $('map-axes').replaceChildren(...axes);
+      return true;
+    }
+
+    function mapPath(points, close = false) {
+      return points.map(([km, share], i) => `${i ? 'L' : 'M'}${mapX(km).toFixed(2)} ${mapY(share).toFixed(2)}`).join(' ') + (close ? ' Z' : '');
+    }
+
+    function drawMap(profile) {
+      // Between these cuts neither endpoint tariff changes the sign of its Δ.
+      const ends = [0, 1].flatMap(share => equalSegments(profile, share).flatMap(({ start, end }) => [start, end]));
+      const cuts = [...new Set([mapLimit, ...profile.map(p => p.km), ...ends])]
+        .filter(km => km <= mapLimit).sort((a, b) => a - b);
+      const zones = [];
+      const ties = [];
+      const zone = (kind, points) => zones.push(svg('path', { class: `zone ${kind}`, d: mapPath(points, true) }));
+      const tie = points => ties.push(svg('path', { class: 'map-tie', d: mapPath(points) }));
+
+      for (let i = 1; i < cuts.length; i++) {
+        const a = cuts[i - 1];
+        const b = cuts[i];
+        const mid = pointAt(profile, (a + b) / 2);
+        const bottom = deltaAt(mid, 0);
+        const top = deltaAt(mid, 1);
+        if (bottom * top >= 0) {
+          zone(winner(bottom || top), [[a, 0], [b, 0], [b, 1], [a, 1]]);
+          if (bottom === 0 && top !== 0) tie([[a, 0], [b, 0]]);
+          if (top === 0 && bottom !== 0) tie([[a, 1], [b, 1]]);
+        } else {
+          // Solve in share at each x; only the SVG tessellation is approximate.
+          const midShare = bottom / (bottom - top);
+          const contour = km => {
+            const p = pointAt(profile, km);
+            const d0 = deltaAt(p, 0);
+            const d1 = deltaAt(p, 1);
+            return d0 === d1 ? midShare : clamp(d0 / (d0 - d1), 1);
+          };
+          const first = contour(a);
+          const curve = [[a, first]];
+          function trace(x0, y0, x1, y1, depth = 0) {
+            const m = (x0 + x1) / 2;
+            const ym = contour(m);
+            const error = Math.abs(mapY(ym) - mapY((y0 + y1) / 2));
+            if (depth < 10 && mapX(x1) - mapX(x0) > .75 && error > .3) {
+              trace(x0, y0, m, ym, depth + 1);
+              trace(m, ym, x1, y1, depth + 1);
+            } else curve.push([x1, y1]);
+          }
+          trace(a, first, b, contour(b));
+          const reverse = [...curve].reverse();
+          zone(winner(bottom), [[a, 0], [b, 0], ...reverse]);
+          zone(winner(top), [[a, 1], [b, 1], ...reverse]);
+          tie(curve);
+        }
+      }
+      for (const km of cuts) {
+        const p = pointAt(profile, km);
+        const d0 = deltaAt(p, 0);
+        const d1 = deltaAt(p, 1);
+        if (d0 === 0 && d1 === 0) tie([[km, 0], [km, 1]]);
+        else if (d0 === 0 || d1 === 0) {
+          ties.push(svg('circle', { cx: mapX(km), cy: mapY(d0 === 0 ? 0 : 1), r: 1.7, class: 'map-tie-point' }));
+        }
+      }
+      $('map-zones').replaceChildren(...zones);
+      $('map-ties').replaceChildren(...ties);
+    }
+
+    function drawPointer({ km, share }) {
+      const x = mapX(km);
+      const y = mapY(share);
+      $('map-pointer').replaceChildren(
+        line(x, frame.bottom, x, y, 'pointer-line'),
+        line(frame.left, y, x, y, 'pointer-line'),
+        svg('circle', { cx: x, cy: y, r: 5.4, class: 'pointer-dot' })
+      );
+    }
+
+    function mapPosition(event) {
+      const p = map.createSVGPoint();
+      p.x = event.clientX;
+      p.y = event.clientY;
+      const { x, y } = p.matrixTransform(map.getScreenCTM().inverse());
+      return {
+        km: Math.round(clamp((x - frame.left) / (frame.right - frame.left), 1) * mapLimit),
+        share: Math.round(clamp((frame.bottom - y) / (frame.bottom - frame.top), 1) * 1000) / 1000
+      };
+    }
+
+    const fmt = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+    const fmtTariff = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    const n = value => fmt.format(value);
+    const percent = share => `${n(share * 100)}%`;
+    const searchScope = `0–${n(basis.search_limit)} 公里/年`;
+    const formatEqual = ({ start, end }) => start === end ? n(start) : `${n(start)}–${n(end)}`;
+    const savings = delta => delta === 0 ? '两车等成本' : `${delta > 0 ? 'HEV' : 'BEV'} 更省约 ${n(Math.abs(delta))} 元`;
+    const factorNames = {
+      gasoline: '油价', share: '家充占比', purchase_gap: '购车价差',
+      resale: '残值情景', fuel: 'HEV 油耗', energy: 'BEV 车端电耗'
+    };
+
+    function say(id, content) {
+      $(id).textContent = content;
+    }
+
+    function element(tag, content) {
+      const node = document.createElement(tag);
+      if (content !== undefined) node.textContent = content;
+      return node;
+    }
+
+    function showFixedAnalysis() {
+      const { baseline } = data;
+      say('baseline-note', `以原基准的年里程 ${n(baseline.km_per_year)} 公里、油价 ${n(baseline.gasoline)} 元/L 对照。搜索 ${searchScope}；累计里程超过 40 万公里的等成本结果属于外推。`);
+      $('baseline-rows').replaceChildren(...baseline.cases.map(c => {
+        const tr = element('tr');
+        const tariff = element('th', fmtTariff.format(c.electricity));
+        tariff.scope = 'row';
+        const roots = c.equal.map(match =>
+          formatEqual(match) + (match.end > data.extrapolation_km / data.years ? '（外推）' : '')
+        ).join('、');
+        tr.append(tariff, element('td', n(c.hev)), element('td', n(c.bev)), element('td', roots || '范围内未找到'));
+        return tr;
+      }));
+
+      say('scan-summary', `在 ${n(joint.case_count)} 组全因子组合中，${n(joint.bev_below_40k_count)} 组在年里程低于 ${n(flipLimit)} 公里时存在纯电更省的区间。这里是组合计数，不是发生概率。`);
+      const levels = [
+        ['gasoline', assumptions.gasoline.map(n).join(' / ') + ' 元/L'],
+        ['share', assumptions.share.map(percent).join(' / ')],
+        ['purchase_gap', assumptions.purchase_gap.map(n).join(' / ') + ' 元（BEV − HEV）'],
+        ['resale', assumptions.resale.map(r => `${n(r.resale_h)} / ${n(r.resale_e)}`).join('；') + ' 元（HEV / BEV）'],
+        ['fuel', assumptions.fuel.map(n).join(' / ') + ' L/100 km'],
+        ['energy', assumptions.energy.map(n).join(' / ') + ' kWh/100 km']
+      ];
+      $('scan-levels').replaceChildren(...levels.map(([key, values]) => {
+        const group = element('div');
+        group.append(element('dt', factorNames[key]), element('dd', values));
+        return group;
+      }));
+      say('scan-context', `所有档位均为情景假设。联合扫描固定家充 ${n(initial.home_price)}、公共充电 ${n(initial.public_price)} 元/kWh，充电效率 ${percent(initial.efficiency)}。图示范围为 0–${n(mapLimit)} 公里/年；自定义输入不改变联合扫描。`);
+
+      say('rank-method', `在 ${n(joint.benchmark_mileage)} 公里/年比较成本差（BEV − HEV）。对每个变量，固定其余参数，算该变量各档位之间的最大差额摆幅，再对其他参数的组合等权平均。排序仅对上述扫描档位和比较里程有效。`);
+      const [first, second] = joint.ranking;
+      say('top-drivers', `在本次扫描范围内，${factorNames[first.key]}（摆幅约 ${n(first.swing)} 元）和${factorNames[second.key]}（约 ${n(second.swing)} 元）最能撬动结论。`);
+      $('rank-results').replaceChildren(...joint.ranking.map(({ key, swing }) => {
+        const row = element('li');
+        const label = element('div');
+        label.className = 'rank-label';
+        label.append(element('span', factorNames[key]), element('span', `${n(swing)} 元`));
+        const track = element('span');
+        track.className = 'rank-bar';
+        track.setAttribute('aria-hidden', 'true');
+        const bar = element('span');
+        bar.style.width = `${first.swing ? 100 * swing / first.swing : 0}%`;
+        track.append(bar);
+        row.append(label, track);
+        return row;
+      }));
+
+      const km = joint.benchmark_mileage;
+      const baselinePoint = pointAt(makeProfile(initial), km);
+      const gap = Math.min(...assumptions.purchase_gap);
+      const cheaperBev = makeProfile({ ...initial, purchase_gap: gap });
+      const higherGas = Math.max(...assumptions.gasoline);
+      const betterBevResale = assumptions.resale.reduce((best, r) =>
+        r.resale_e - r.resale_h > best.resale_e - best.resale_h ? r : best
+      );
+      const combined = makeProfile({ ...initial, gasoline: higherGas, ...betterBevResale });
+      $('flip-examples').replaceChildren(...[
+        `每年 ${n(km)} 公里，${percent(initial.share)} 家充时，${savings(deltaAt(baselinePoint, initial.share))}；只把家充降到 50%，${savings(deltaAt(baselinePoint, .5))}。`,
+        `仍是 ${n(km)} 公里/年、50% 家充，购车价差从 ${n(initial.purchase_gap)} 元缩到 ${n(gap)} 元后，${savings(deltaAt(pointAt(cheaperBev, km), .5))}。`,
+        `同样是 ${n(km)} 公里/年、50% 家充，若维持原购车价差，同时把油价改为 ${n(higherGas)} 元/L、残值改为「${betterBevResale.label}」，${savings(deltaAt(pointAt(combined, km), .5))}。`
+      ].map(example => element('li', example)));
+      say('purchase-note', `固定 HEV 车价 ${n(basis.purchase_h)} 元；BEV 车价 = HEV 车价 + 价差。期末残值从各自总成本扣除。`);
+    }
+
+    function describeTies(matches) {
+      if (!matches.length) return `在 ${searchScope} 内未找到等成本点或区间。`;
+      const shown = matches.filter(({ start }) => start <= mapLimit);
+      const beyond = matches.filter(({ start }) => start > mapLimit);
+      const extra = data.extrapolation_km / data.years;
+      const labels = shown.map(match => {
+        const annotations = [];
+        if (match.end > mapLimit) annotations.push('区间延伸到图外');
+        if (match.start > extra) annotations.push('外推');
+        else if (match.end > extra) annotations.push('超过 4 万的部分为外推');
+        return formatEqual(match) + (annotations.length ? `（${annotations.join('；')}）` : '');
+      }).join('、');
+      const inText = labels ? `图中出现：约 ${labels} 公里/年。` : '图示范围内未找到。';
+      return inText + (beyond.length ? `超出图示范围：约 ${beyond.map(formatEqual).join('、')} 公里/年（外推）。` : '');
+    }
+
+    function describeFlip(intervals) {
+      if (!intervals.length) return `此情景在低于 ${n(flipLimit)} 公里/年的范围内没有 BEV 严格更省的区间；等成本不算翻转。`;
+      const ranges = intervals.map(({ start, end, includesZero }) =>
+        `${n(start)} ${includesZero ? '≤' : '<'} 年里程 < ${n(end)}`
+      );
+      return `会翻转。按当前情景，BEV 更省的大致区间：${ranges.join('；')}（公里/年，等成本点不计）。`;
+    }
+
+    function describeShare(condition) {
+      const prefix = '在所选年里程，';
+      if (condition.kind === 'all') return prefix + '任意家充占比下 BEV 都更省。';
+      if (condition.kind === 'none') return prefix + '没有家充占比能让 BEV 严格更省。';
+      if (condition.kind === 'equal') return prefix + '任意家充占比下两车都等成本。';
+      return prefix + `家充占比${condition.kind === 'over' ? '高于' : '低于'}约 ${percent(condition.share)} 时 BEV 更省，等于阈值时等成本。`;
+    }
+
+    const inputIds = {
+      km: 'mileage', share: 'home-share', gasoline: 'gasoline', purchase_gap: 'purchase-gap',
+      resale_h: 'resale-h', resale_e: 'resale-e', fuel: 'fuel', energy: 'energy',
+      efficiency: 'efficiency', home_price: 'home-price', public_price: 'public-price'
+    };
+    const fields = Object.entries(inputIds).map(([key, id]) => [key, $(id)]);
+    const gasolinePreset = $('gasoline-preset');
+    const resalePreset = $('resale-preset');
+    let s, profile;
+
+    function fillFields(values) {
+      for (const [key, input] of fields) {
+        if (!Object.hasOwn(values, key)) continue;
+        input.value = key === 'share' ? (values.share * 100).toFixed(10).replace(/\.?0+$/, '') : values[key];
+      }
+    }
+
+    function readFields() {
+      const values = {};
+      let error = '';
+      for (const [key, input] of fields) {
+        const value = input.valueAsNumber;
+        const valid = input.validity.valid && Number.isFinite(value) && (key !== 'efficiency' || value > 0);
+        input.setAttribute('aria-invalid', String(!valid));
+        if (!valid && !error) error = `请检查「${input.labels[0].textContent.trim()}」。`;
+        values[key] = key === 'share' ? value / 100 : value;
+      }
+      return { values, error };
+    }
+
+    function syncPresets(values) {
+      const { gasoline, resale_h, resale_e } = values;
+      gasolinePreset.value = assumptions.gasoline.includes(gasoline) ? String(gasoline) : 'custom';
+      const i = assumptions.resale.findIndex(r => r.resale_h === resale_h && r.resale_e === resale_e);
+      resalePreset.value = i < 0 ? 'custom' : String(i);
+    }
+
+    function metric(id, value, signed = false) {
+      $(id).dataset.value = String(value);
+      const sign = !signed || value === 0 ? '' : value > 0 ? '+' : '−';
+      say(id, signed ? sign + n(Math.abs(value)) : n(value));
+    }
+
+    function update() {
+      const { values, error } = readFields();
+      syncPresets(values);
+      const next = error ? null : makeProfile(values);
+      const invalid = error || (next.some(p => Object.values(p).some(value => !Number.isFinite(value))) ?
+        '输入数值过大，无法计算。' : '');
+      $('input-error').hidden = !invalid;
+      if (invalid) {
+        say('input-error', invalid + ' 图表暂保留上次有效情景。');
+        return;
+      }
+      const redraw = !s || Object.keys(values).some(key => key !== 'km' && key !== 'share' && s[key] !== values[key]);
+      s = values;
+      profile = next;
+      if (layoutMap() || redraw) drawMap(profile);
+      drawPointer(s);
+
+      const p = pointAt(profile, s.km);
+      const delta = deltaAt(p, s.share);
+      metric('probe-hev', p.hev);
+      metric('probe-bev', mix(p.public, p.home, s.share));
+      metric('probe-delta', delta, true);
+      $('delta-card').dataset.winner = winner(delta);
+      say('probe-winner', savings(delta) + '。');
+      say('probe-tariff', `综合结算电价：${fmtTariff.format(blendedPrice(s))} 元/kWh。`);
+      $('probe-extrapolation').hidden = s.km * data.years <= data.extrapolation_km;
+
+      const equal = equalSegments(profile, s.share);
+      const intervals = bevBelowLimit(profile, s.share, equal);
+      const condition = shareAdvantage(p);
+      $('tie-results').dataset.intervals = JSON.stringify(equal);
+      $('flip-results').dataset.intervals = JSON.stringify(intervals);
+      $('share-condition').dataset.threshold = condition.share === undefined ? '' : String(condition.share);
+      say('tie-results', describeTies(equal));
+      say('flip-results', describeFlip(intervals));
+      say('share-condition', describeShare(condition));
+    }
+
+    function setup() {
+      $('mileage').max = mapLimit;
+      $('purchase-gap').min = -basis.purchase_h;
+      gasolinePreset.replaceChildren(
+        ...assumptions.gasoline.map(v => new Option(`${n(v)} 元/L`, v)),
+        new Option('自定义', 'custom')
+      );
+      resalePreset.replaceChildren(
+        ...assumptions.resale.map(({ label }, i) => new Option(label, i)),
+        new Option('自定义', 'custom')
+      );
+      for (const [, input] of fields) input.addEventListener('input', update);
+      gasolinePreset.addEventListener('change', () => {
+        if (gasolinePreset.value === 'custom') $('gasoline').focus();
+        else {
+          fillFields({ gasoline: Number(gasolinePreset.value) });
+          update();
+        }
+      });
+      resalePreset.addEventListener('change', () => {
+        if (resalePreset.value === 'custom') $('resale-h').focus();
+        else {
+          fillFields(assumptions.resale[Number(resalePreset.value)]);
+          update();
+        }
+      });
+      $('scenario-form').addEventListener('submit', event => event.preventDefault());
+      $('map-plot').addEventListener('click', event => {
+        fillFields(mapPosition(event));
+        update();
+      });
+      const reset = () => {
+        fillFields(initial);
+        update();
+      };
+      $('reset').addEventListener('click', reset);
+      showFixedAnalysis();
+      reset();
+      new ResizeObserver(() => {
+        if (profile && layoutMap()) {
+          drawMap(profile);
+          drawPointer(s);
+        }
+      }).observe(map);
+    }
+
+    setup();
+  </script>
+</body>
+</html>

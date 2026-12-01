@@ -2,7 +2,33 @@
 
 在本机比较非插电混动（HEV）与纯电（BEV）的购车和长期使用成本，人民币计价。默认值是预算情景，不是车型报价。
 
-## 打开交互页面
+## 直接打开 10 年敏感性分析
+
+用浏览器打开 [离线 HTML](reports/vehicle-cost-sensitivity.html)。单独复制 HTML 也能使用，无需服务器或联网；[情景 JSON](reports/vehicle-cost-sensitivity-data.json) 另附全量扫描结果。切换油价与残值预设，或直接编辑油价、购车价差、两车残值、实际油耗与电耗、充电价格及效率。点击优势地图，或输入年里程与家充占比，即可查看两车成本、等成本里程和低于 4 万 km/年的翻转区间。
+
+家充占比按**充电账单电量**加权，电价含服务费。各扫描档位是预算假设，不是市场实测；编辑页面不会改写默认值或全量扫描数据。地图显示 0–8 万 km/年；等成本点另外搜索至 200 万 km/年，并区分图内、图外和搜索范围内无交点。10 年累计超过 40 万 km 的结果标为外推。
+
+在仓库根目录复算（仅用 Python 标准库）：
+
+```sh
+python -m scripts.check_sensitivity          # 独立算式复核 3 组原基准
+python -m scripts.export_sensitivity         # 生成 reports/ 下的 HTML 和情景 JSON
+python -m unittest discover -s tests -v      # 交叉核对 1,620 组扫描并跑原模型回归
+```
+
+可选：在支持 Playwright 浏览器的环境中复跑 `file://` 交互测试。Playwright 只用于测试，不是网页依赖：
+
+```sh
+test_tools=$(mktemp -d)
+npm install --prefix "$test_tools" playwright@1.56.1
+export PLAYWRIGHT_BROWSERS_PATH="$test_tools/browsers"
+"$test_tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$test_tools/node_modules" node tests/check_sensitivity_browser.cjs
+```
+
+如已安装兼容的 Chromium，可设 `CHROMIUM_EXECUTABLE_PATH` 指向它，跳过浏览器下载。
+
+## 打开原有本机交互页面
 
 在仓库根目录运行（Python 3.9+，无需安装依赖）：
 
